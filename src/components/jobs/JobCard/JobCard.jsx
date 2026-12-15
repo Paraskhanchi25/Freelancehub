@@ -1,5 +1,10 @@
+
 import { Link } from "react-router-dom";
 import "./JobCard.css";
+
+// Existing working image from your ProjectCarousel fallback.
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=600&q=80";
 
 function JobCard({ job }) {
   const skillsArray = Array.isArray(job.skills)
@@ -16,7 +21,11 @@ function JobCard({ job }) {
     : "Negotiable";
 
   return (
-    <div className={`job-card ${job.image ? "job-card-has-image" : ""} ${!isActive ? "job-card-closed" : ""}`}>
+    <div
+      className={`job-card ${job.image ? "job-card-has-image" : ""} ${
+        !isActive ? "job-card-closed" : ""
+      }`}
+    >
       {/* Optional Cover Banner */}
       {job.image && (
         <div className="job-card-image-wrap">
@@ -26,7 +35,16 @@ function JobCard({ job }) {
               alt={job.title}
               className="job-card-cover"
               onError={(e) => {
-                e.currentTarget.parentElement.style.display = "none";
+                const img = e.currentTarget;
+
+                // Try the fallback image if the original image fails.
+                if (img.dataset.fallbackApplied !== "true") {
+                  img.dataset.fallbackApplied = "true";
+                  img.src = FALLBACK_IMAGE;
+                } else {
+                  // Hide the image section only if the fallback also fails.
+                  img.parentElement.parentElement.style.display = "none";
+                }
               }}
             />
           </Link>
@@ -38,8 +56,13 @@ function JobCard({ job }) {
         <h3 className="job-card-title">
           <Link to={`/job-details/${job.id}`}>{job.title}</Link>
         </h3>
+
         {job.status && (
-          <span className={`job-status-badge ${isActive ? "status-active" : "status-closed"}`}>
+          <span
+            className={`job-status-badge ${
+              isActive ? "status-active" : "status-closed"
+            }`}
+          >
             {job.status}
           </span>
         )}
@@ -52,6 +75,7 @@ function JobCard({ job }) {
             <span className="meta-icon">📁</span> {job.category}
           </span>
         )}
+
         {job.posted && (
           <span className="job-meta-posted">
             <span className="meta-icon">🕒</span> {job.posted}
@@ -70,8 +94,11 @@ function JobCard({ job }) {
               {skill}
             </span>
           ))}
+
           {skillsArray.length > 4 && (
-            <span className="job-skill-more">+{skillsArray.length - 4}</span>
+            <span className="job-skill-more">
+              +{skillsArray.length - 4}
+            </span>
           )}
         </div>
       )}
@@ -89,6 +116,7 @@ function JobCard({ job }) {
               by {job.client}
             </span>
           )}
+
           <Link
             to={`/blueprint?jobId=${job.id}`}
             className="btn-card-blueprint"
@@ -96,6 +124,7 @@ function JobCard({ job }) {
           >
             ⚡ Blueprint
           </Link>
+
           <Link to={`/job-details/${job.id}`} className="btn-view-job">
             View Job →
           </Link>

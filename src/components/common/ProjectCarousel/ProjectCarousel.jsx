@@ -1,3 +1,4 @@
+
 import { useRef, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
@@ -90,7 +91,7 @@ const fallbackProjects = [
     skills: ["Photoshop", "Figma"],
     location: "Remote",
     image:
-      "https://images.unsplash.com/photo-1626785774625-0b1c2c4eab67?auto=format&fit=crop&w=600&q=80",
+      "https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=600&q=80",
     client: "Himakshi",
   },
   {
@@ -145,6 +146,7 @@ function ProjectCarousel() {
 
   const projectsList = useMemo(() => {
     if (!Array.isArray(jobs) || jobs.length === 0) return fallbackProjects;
+
     return jobs.map((j, index) => ({
       ...j,
       image: j.image || fallbackProjects[index % fallbackProjects.length].image,
@@ -196,8 +198,24 @@ function ProjectCarousel() {
             return (
               <div className="project-slide-card" key={project.id}>
                 <div className="project-image-wrap">
-                  <img src={project.image} alt={project.title} />
-                  <span className="project-category">{project.category}</span>
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    onError={(e) => {
+                      const img = e.currentTarget;
+
+                      if (img.dataset.fallbackStep !== "1") {
+                        img.dataset.fallbackStep = "1";
+                        img.src = fallbackProjects[2].image;
+                      } else {
+                        img.onerror = null;
+                        img.src = fallbackProjects[0].image;
+                      }
+                    }}
+                  />
+                  <span className="project-category">
+                    {project.category}
+                  </span>
                 </div>
 
                 <div className="project-slide-info">
@@ -219,15 +237,20 @@ function ProjectCarousel() {
 
                   {project.client && (
                     <div className="project-client-line">
-                      <span>Posted by <strong>{project.client}</strong></span>
+                      <span>
+                        Posted by <strong>{project.client}</strong>
+                      </span>
                     </div>
                   )}
-
                 </div>
+
                 <div id="link123">
-                    <Link to={`/job-details/${project.id}`} className="view-project-btn">
-                      View Job Details →
-                    </Link>
+                  <Link
+                    to={`/job-details/${project.id}`}
+                    className="view-project-btn"
+                  >
+                    View Job Details →
+                  </Link>
                 </div>
               </div>
             );

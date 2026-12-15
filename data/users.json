@@ -79,10 +79,13 @@
     "bio": "Building fast, reliable, and scalable web applications with modern frontend and backend architectures.",
     "location": "Chandigarh, India",
     "experience": "2 yrs",
-    "availability": "Available now",
+    "availability": "Busy till Fri",
     "createdAt": "2026-10-02T12:00:00.000Z",
     "profileCompleted": true,
-    "status": "Active"
+    "status": "Active",
+    "website": "",
+    "phone": "",
+    "updatedAt": "2026-12-15T20:31:47.561Z"
   },
   {
     "id": "usr-3",
