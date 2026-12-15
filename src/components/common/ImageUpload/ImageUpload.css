@@ -107,6 +107,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .image-preview-tag {
@@ -209,6 +211,7 @@
 
 .image-url-input-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-top: 4px;
@@ -216,6 +219,7 @@
 
 .url-input-field {
   flex: 1;
+  min-width: 180px;
   padding: 8px 12px !important;
   font-size: 13px !important;
   border-radius: 8px !important;

@@ -36,6 +36,7 @@
   border-radius: 20px;
   padding: 35px;
   box-shadow: 0 5px 20px #ddd;
+  min-width: 0;
 }
 
 .calculator-form-card h2 {
@@ -144,6 +145,7 @@
   border-radius: 20px;
   padding: 35px;
   box-shadow: 0 5px 20px #ddd;
+  min-width: 0;
 }
 
 .calculator-results h2 {
@@ -230,6 +232,8 @@
 .deduction-row {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   padding: 9px 0;
   font-size: 14px;
   color: #555;
@@ -314,11 +318,26 @@
 }
 
 @media (max-width: 500px) {
+  .calculator-page {
+    padding: 36px 14px;
+  }
+
+  .calculator-form-card,
+  .calculator-results {
+    padding: 24px 18px;
+  }
+
   .tips-grid {
     grid-template-columns: 1fr;
   }
 
   .result-grid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 380px) {
+  .result-grid {
+    grid-template-columns: 1fr;
   }
 }

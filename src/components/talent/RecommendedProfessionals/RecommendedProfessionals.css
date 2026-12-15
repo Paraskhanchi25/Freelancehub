@@ -38,6 +38,7 @@
 
 .mini-post-form input {
   flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
   background: transparent;
@@ -223,13 +224,17 @@
   background: #111;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .recommend-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 600px) {
+  .recommended-professionals {
+    padding: 50px 5%;
+  }
+
   .recommended-professionals .section-heading h2 {
     font-size: 26px;
   }
@@ -247,5 +252,9 @@
 
   .recommend-grid {
     grid-template-columns: 1fr;
+  }
+
+  .recommend-actions {
+    flex-wrap: wrap;
   }
 }

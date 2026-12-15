@@ -11,7 +11,9 @@
 }
 
 .creative-text > p:first-child {
-  color: #69e73f;
+  color: var(--primary-dark);
+  font-size: 13px;
+  letter-spacing: 0.04em;
   font-weight: bold;
 }
 
@@ -42,11 +44,11 @@
   border-radius: 18px;
   box-shadow: 0 8px 20px #ccc;
   transition:
-  transform 0.4s cubic-bezier(0.22,1,0.36,1),
-  opactiy 0.45s ease,
-  box-shadow 0.55s cubic-bezier(0.22,1,0.36,1);
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease,
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1;
-  will-change: transform,opacity;
+  will-change: transform, opacity;
   box-sizing: border-box;
 }
 .skill-card:hover {
@@ -99,18 +101,42 @@ transform: translateY(-18px) scale(1.03);
   z-index: 4;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 960px) {
   .creative {
     flex-direction: column;
     padding: 60px 5%;
+    gap: 36px;
   }
 
-  .creative-text,
+  .creative-text {
+    width: 100%;
+    text-align: center;
+  }
+
   .skill-stack {
+    width: 100%;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 720px) {
+  .creative-text h2 {
+    font-size: 34px;
+  }
+
+  .skill-stack {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .skill-card {
+    position: static;
     width: 100%;
   }
 
-  .creative-text h2 {
-    font-size: 38px;
+  .skill-card:hover {
+    transform: translateY(-4px);
   }
 }

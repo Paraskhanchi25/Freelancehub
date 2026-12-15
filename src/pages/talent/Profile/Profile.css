@@ -132,6 +132,7 @@
 .profile-name-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 4px;
 }
@@ -401,5 +402,28 @@
   }
   .profile-stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .profile-page {
+    padding: 24px 14px 60px;
+  }
+  .profile-header-card,
+  .profile-section-card,
+  .profile-hire-card {
+    padding: 20px 16px;
+  }
+  .profile-primary-details h1 {
+    font-size: 1.5rem;
+  }
+  .profile-stats-grid {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .profile-stats-grid {
+    grid-template-columns: 1fr;
   }
 }

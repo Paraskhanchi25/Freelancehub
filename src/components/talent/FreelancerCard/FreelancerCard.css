@@ -10,6 +10,7 @@
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   transition: all var(--transition-normal);
 }
@@ -93,6 +94,7 @@
   color: var(--slate-900);
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 2px;
 }
@@ -159,6 +161,7 @@
   display: flex;
   align-items: center;
   justify-content: space-around;
+  gap: 4px;
   padding: 12px 8px;
   background: var(--slate-50);
   border: 1px solid var(--slate-100);

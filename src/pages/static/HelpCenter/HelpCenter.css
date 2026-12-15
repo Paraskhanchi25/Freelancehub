@@ -8,6 +8,7 @@
 
 .help-hero h1 {
   font-size: 48px;
+  color: white;
   margin-bottom: 12px;
 }
 
@@ -207,7 +208,19 @@
 }
 
 @media (max-width: 500px) {
+  .help-hero {
+    padding: 50px 16px 40px;
+  }
+
+  .help-hero h1 {
+    font-size: 30px;
+  }
+
   .help-quick-grid {
     grid-template-columns: 1fr;
+  }
+
+  .faq-question {
+    padding: 14px 16px;
   }
 }

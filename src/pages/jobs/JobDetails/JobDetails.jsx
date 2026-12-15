@@ -26,6 +26,15 @@ function JobDetails() {
   const [toastMessage, setToastMessage] = useState("");
 
   useEffect(() => {
+    if (!showApplyModal) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setShowApplyModal(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showApplyModal]);
+
+  useEffect(() => {
     let isMounted = true;
 
     jobService
@@ -329,7 +338,7 @@ function JobDetails() {
                 </Link>
               ) : (
                 <div style={{ color: "#64748b", fontSize: "14px" }}>
-                  Logged in as Client ({user.name}). To apply, please register as a Freelancer.
+                  Logged in as {user.role === "admin" ? "Administrator" : "Client"} ({user.name}). To apply, please sign in as a Freelancer.
                 </div>
               )}
             </div>
@@ -432,9 +441,15 @@ function JobDetails() {
 
       {/* Proposal Submission Modal */}
       {showApplyModal && (
-        <div className="modal-backdrop">
-          <div className="modal-box">
-            <h2>Submit Proposal for &quot;{job.title}&quot;</h2>
+        <div className="modal-backdrop" onClick={() => setShowApplyModal(false)}>
+          <div
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="apply-modal-title"
+          >
+            <h2 id="apply-modal-title">Submit Proposal for &quot;{job.title}&quot;</h2>
             <p style={{ color: "#64748b", fontSize: "14px", marginTop: "4px" }}>
               Client: <strong>{job.client}</strong> • Project Budget: <strong>₹{job.budget}</strong>
             </p>

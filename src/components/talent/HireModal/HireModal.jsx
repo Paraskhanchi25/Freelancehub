@@ -21,6 +21,15 @@ function HireModal({ freelancer, isOpen, onClose }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     if (!isOpen || !user) return;
 
     let isMounted = true;

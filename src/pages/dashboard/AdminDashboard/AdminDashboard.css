@@ -105,6 +105,7 @@
 /* Main Area */
 .admin-main {
   flex: 1;
+  min-width: 0;
   padding: 36px 40px;
   overflow-y: auto;
 }
@@ -113,6 +114,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 24px;
 }
 
@@ -201,27 +204,50 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .admin-th {
   display: grid;
   grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr;
+  gap: 12px;
   padding: 14px 20px;
   background: #f1f5f9;
   font-weight: 700;
   font-size: 13px;
   color: #475569;
+  align-items: center;
 }
 
 .admin-tr {
   display: grid;
   grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr;
+  gap: 12px;
   align-items: center;
   padding: 16px 20px;
   border-top: 1px solid #f1f5f9;
   font-size: 14px;
   color: #1e293b;
+}
+
+.admin-th > *,
+.admin-tr > * {
+  min-width: 0;
+}
+
+.admin-th:has(> :nth-child(4):last-child),
+.admin-tr:has(> :nth-child(4):last-child) {
+  grid-template-columns: 2fr 1.2fr 1fr 0.9fr;
+}
+
+.admin-th:has(> :nth-child(6):last-child),
+.admin-tr:has(> :nth-child(6):last-child) {
+  grid-template-columns: 2fr 1.3fr 0.9fr 1fr 1fr 1fr;
+}
+
+.admin-th:has(> :nth-child(7):last-child),
+.admin-tr:has(> :nth-child(7):last-child) {
+  grid-template-columns: 1.5fr 1.2fr 1.3fr 1fr 1fr 1fr 0.9fr;
 }
 
 .admin-tr:hover {
@@ -288,7 +314,7 @@
 
 .admin-search-input {
   flex: 1;
-  min-width: 250px;
+  min-width: min(250px, 100%);
   padding: 12px 18px;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
@@ -298,6 +324,7 @@
 
 .admin-filter-pills {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -415,6 +442,10 @@
   border-radius: 20px;
   width: 100%;
   max-width: 500px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 30px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
 }
@@ -449,6 +480,7 @@
 .modal-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 24px;
 }
@@ -663,7 +695,8 @@
 .admin-audit-item {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   padding: 14px 18px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -717,8 +750,15 @@
   .admin-sidebar {
     width: 100%;
   }
+  .admin-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .admin-nav button {
+    width: auto;
+  }
   .admin-main {
-    padding: 20px;
+    padding: 20px 16px;
   }
   .admin-overview-grid {
     grid-template-columns: 1fr;
@@ -728,9 +768,28 @@
     align-items: flex-start;
     gap: 14px;
   }
-  .admin-th,
-  .admin-tr {
+  .admin-th {
+    display: none;
+  }
+  .admin-tr,
+  .admin-tr:has(> :nth-child(4):last-child),
+  .admin-tr:has(> :nth-child(6):last-child),
+  .admin-tr:has(> :nth-child(7):last-child) {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 10px;
+    padding: 16px;
+  }
+  .admin-tr > div {
+    text-align: left !important;
+    justify-content: flex-start !important;
+  }
+  .admin-card-section {
+    padding: 18px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-box {
+    padding: 22px 18px;
   }
 }

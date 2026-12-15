@@ -2,8 +2,9 @@
 
 .dashboard-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
-  min-height: 600px;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: calc(100vh - 72px);
+  min-height: calc(100dvh - 72px);
   background: #f7f7f7;
 }
 
@@ -106,6 +107,7 @@
 /* ── Main Content ── */
 .dashboard-main {
   padding: 50px 5%;
+  min-width: 0;
 }
 
 .dashboard-main h1 {
@@ -266,6 +268,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
@@ -367,14 +371,66 @@
   }
 }
 
+@media (max-width: 720px) {
+  .dashboard-main {
+    padding: 28px 16px;
+  }
+
+  .dashboard-main h1 {
+    font-size: 24px;
+  }
+
+  .dash-table-head {
+    display: none;
+  }
+
+  .dash-table-row {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 16px;
+    align-items: center;
+  }
+
+  .dash-table-row span:first-child {
+    flex: 1 1 100%;
+    font-size: 15px;
+  }
+
+  .dash-table-row span:not(:first-child) {
+    flex: 0 1 auto;
+  }
+
+  .dash-table-row .actions-col {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-top: 6px;
+  }
+
+  .proposal-card {
+    padding: 18px;
+  }
+
+  .prop-bid-box {
+    text-align: left;
+  }
+}
+
 @media (max-width: 550px) {
   .stats-grid {
     grid-template-columns: 1fr 1fr;
+    gap: 12px;
   }
 
-  .dash-table-head span:nth-child(n+4),
-  .dash-table-row span:nth-child(n+4) {
-    display: none;
+  .stat-card {
+    padding: 18px 12px;
+  }
+
+  .stat-card span {
+    font-size: 22px;
+  }
+
+  .hired-card {
+    flex-direction: column;
   }
 }
 
@@ -401,6 +457,13 @@
   text-decoration: none;
   font-size: 14px;
   transition: all 0.2s ease;
+}
+
+@media (pointer: coarse) {
+  .action-btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 .action-btn:hover {
@@ -512,6 +575,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
@@ -547,6 +611,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   font-size: 13px;
   color: #166534;
 }
@@ -561,6 +627,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 20px;
 }
 
@@ -568,6 +636,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 30px 0 15px 0;
 }
 
@@ -590,13 +660,16 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 16px;
 }
 
 .prop-freelancer-info {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .prop-avatar {
@@ -678,12 +751,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   padding-top: 12px;
   border-top: 1px solid #f1f5f9;
 }
 
 .proposal-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 

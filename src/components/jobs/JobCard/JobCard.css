@@ -11,6 +11,7 @@
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
+  min-width: 0;
   transition: all var(--transition-normal);
   position: relative;
 }
@@ -162,6 +163,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   padding-top: 16px;
   border-top: 1px solid var(--slate-100);
   margin-top: auto;
@@ -190,7 +193,8 @@
 .job-card-action {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .job-client-name {
@@ -240,4 +244,13 @@
   background: var(--primary);
   color: var(--white);
   transform: translateX(2px);
+}
+
+@media (max-width: 480px) {
+  .job-card {
+    padding: 18px;
+  }
+  .job-card-image-wrap {
+    margin: -18px -18px 14px -18px;
+  }
 }

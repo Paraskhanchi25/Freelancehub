@@ -72,6 +72,15 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
+    if (!showAddUser) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setShowAddUser(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showAddUser]);
+
+  useEffect(() => {
     let isMounted = true;
     Promise.all([
       authService.getUsers(),
@@ -468,7 +477,7 @@ export default function AdminDashboard() {
                   <h1>FreelanceHub Command Center</h1>
                   <p>Real-time platform metrics, active contracts, and volume.</p>
                 </div>
-                <div style={{ display: "flex", gap: "10px" }}>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                   <button
                     className="btn-refresh"
                     onClick={loadData}
@@ -1118,9 +1127,15 @@ export default function AdminDashboard() {
 
       {/* Add User Modal */}
       {showAddUser && (
-        <div className="modal-backdrop">
-          <div className="modal-box">
-            <h2>+ Create New User (Admin Provision)</h2>
+        <div className="modal-backdrop" onClick={() => setShowAddUser(false)}>
+          <div
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-user-modal-title"
+          >
+            <h2 id="add-user-modal-title">+ Create New User (Admin Provision)</h2>
             <p style={{ color: "#64748b", fontSize: "13px", marginBottom: "16px" }}>
               Provision a new account with custom role and platform access credentials.
             </p>

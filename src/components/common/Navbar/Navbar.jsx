@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/useAuth";
 import "./Navbar.css";
@@ -7,6 +7,17 @@ function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleLogout = () => {
     logout();
@@ -160,6 +171,8 @@ function Navbar() {
             className={`mobile-menu-toggle ${mobileMenuOpen ? "open" : ""}`}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
           >
             <span className="hamburger-bar"></span>
             <span className="hamburger-bar"></span>
@@ -170,7 +183,7 @@ function Navbar() {
 
       {/* Mobile Drawer Dropdown */}
       {mobileMenuOpen && (
-        <div className="mobile-drawer">
+        <div id="mobile-nav-drawer" className="mobile-drawer">
           <NavLink to="/find-work" onClick={closeMobileMenu} className="mobile-nav-link">
             💼 Find Work
           </NavLink>

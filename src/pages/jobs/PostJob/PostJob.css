@@ -1,7 +1,9 @@
 .post-job {
+  width: 100%;
+  flex: 1;
   min-height: 700px;
   max-width: 800px;
-  margin: auto;
+  margin: 0 auto;
   padding: 60px 5%;
 }
 
@@ -13,7 +15,7 @@
 }
 
 .post-job h1 {
-  font-size: 34px;
+  font-size: clamp(1.65rem, 4vw, 2.15rem);
   color: #111;
   margin-bottom: 8px;
 }
@@ -129,6 +131,7 @@
 .form-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 15px;
   margin-top: 10px;
 }
@@ -253,6 +256,7 @@
 .target-freelancer-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 14px;
   background: #fff8f2;
   border: 1px solid #ffd8bf;
@@ -329,10 +333,19 @@
 }
 
 @media (max-width: 600px) {
+  .post-job {
+    padding: 28px 14px 60px;
+  }
   .form-row {
     flex-direction: column;
   }
   .post-job-card {
-    padding: 25px 20px;
+    padding: 24px 18px;
+  }
+  .btn-ai-helper,
+  .btn-submit,
+  .btn-cancel {
+    width: 100%;
+    text-align: center;
   }
 }

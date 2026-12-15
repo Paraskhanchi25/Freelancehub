@@ -102,15 +102,15 @@ function FindWork() {
   const handleSearchChange = (val) => {
     setSearchTerm(val);
     if (val) {
-      setSearchParams({ search: val });
+      setSearchParams({ search: val }, { replace: true });
     } else {
-      setSearchParams({});
+      setSearchParams({}, { replace: true });
     }
   };
 
   const handleClearFilters = () => {
     setSearchTerm("");
-    setSearchParams({});
+    setSearchParams({}, { replace: true });
     setStatusFilter("all");
     setSelectedCategory("all");
     setSortBy("newest");

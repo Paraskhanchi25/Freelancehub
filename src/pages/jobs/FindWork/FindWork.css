@@ -199,6 +199,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 0.9rem;
   color: var(--slate-500);
   margin-bottom: 22px;
@@ -224,7 +226,7 @@
 /* Grid */
 .jobs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
   gap: 24px;
 }
 
@@ -328,5 +330,9 @@
 
   .filter-selects-group {
     flex-direction: column;
+  }
+
+  .filter-select {
+    width: 100%;
   }
 }

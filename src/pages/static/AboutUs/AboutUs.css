@@ -32,6 +32,7 @@
 
 .about-hero h1 {
   font-size: 52px;
+  color: white;
   margin-bottom: 20px;
   line-height: 1.15;
 }
@@ -185,7 +186,7 @@
   height: 90px;
   border-radius: 50%;
   object-fit: cover;
-  margin-bottom: 14px;
+  margin: 0 auto 14px;
 }
 
 .team-card h3 {
@@ -214,6 +215,7 @@
 
 .about-cta-strip h2 {
   font-size: 36px;
+  color: white;
   margin-bottom: 12px;
 }
 
@@ -276,5 +278,16 @@
   .team-grid,
   .mission-stats {
     grid-template-columns: 1fr;
+  }
+
+  .about-hero h1 {
+    font-size: 30px;
+  }
+
+  .about-mission h2,
+  .about-values h2,
+  .about-team h2,
+  .about-cta-strip h2 {
+    font-size: 28px;
   }
 }

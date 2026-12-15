@@ -24,9 +24,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .carousel-track {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
   display: flex;
   gap: 22px;
   overflow-x: auto;
@@ -48,7 +52,6 @@
 .project-slide-card {
   flex: 0 0 280px;
   display: flex;
-  justify-items: center;
   flex-direction: column;
   justify-content: space-between;
   scroll-snap-align: start;
@@ -183,6 +186,10 @@
 }
 
 @media (max-width: 600px) {
+  .project-carousel {
+    padding: 50px 5%;
+  }
+
   .project-carousel .section-heading h2 {
     font-size: 28px;
   }
@@ -192,6 +199,6 @@
   }
 
   .project-slide-card {
-    flex: 0 0 240px;
+    flex: 0 0 min(260px, 82vw);
   }
 }

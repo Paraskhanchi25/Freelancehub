@@ -91,22 +91,25 @@
   display: none;
   position: absolute;
   top: 50%;
-  right: -28px;
+  right: -19px;
   transform: translateY(-50%);
   color: #ff6b00;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: bold;
+  z-index: 2;
 }
 
-@media (min-width: 901px) {
+@media (min-width: 1081px) {
   .step-arrow {
     display: block;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .steps-row {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
   }
 
   .step-card {
@@ -115,6 +118,14 @@
 }
 
 @media (max-width: 600px) {
+  .how-it-works {
+    padding: 50px 5%;
+  }
+
+  .steps-row {
+    grid-template-columns: 1fr;
+  }
+
   .how-it-works .section-heading h2 {
     font-size: 28px;
   }
