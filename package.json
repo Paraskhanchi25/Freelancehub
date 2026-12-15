@@ -9,7 +9,8 @@
     "server": "node server.js",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test --test-concurrency=1 \"testing/*.test.mjs\""
   },
   "dependencies": {
     "@google/genai": "^2.30.0",
