@@ -1,5 +1,9 @@
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "../../../context/useAuth";
+import { useAppSelector } from "../../../store/hooks";
+import {
+  selectCurrentUser,
+  selectAuthLoading,
+} from "../../../store/slices/authSlice";
 
 /**
  * ProtectedRoute Component
@@ -15,7 +19,8 @@ import { useAuth } from "../../../context/useAuth";
  * 4. Unauthorized dashboard visits are redirected immediately to the user's own dashboard.
  */
 export default function ProtectedRoute({ children, requiredRole }) {
-  const { user, loading } = useAuth();
+  const user = useAppSelector(selectCurrentUser);
+  const loading = useAppSelector(selectAuthLoading);
   const location = useLocation();
 
   if (loading) {

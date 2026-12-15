@@ -1,22 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import FreelancerCard from "../FreelancerCard/FreelancerCard";
-import { talentService } from "../../../services/talentService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
+  fetchFreelancers,
+  selectAllFreelancers,
+  selectTalentStatus,
+} from "../../../store/slices/talentSlice";
 import "./Freelancers.css";
 
 function Freelancers() {
-  const [people, setPeople] = useState([]);
+  const dispatch = useAppDispatch();
+  const freelancers = useAppSelector(selectAllFreelancers);
+  const talentStatus = useAppSelector(selectTalentStatus);
 
   useEffect(() => {
-    let isMounted = true;
-    talentService.getFreelancers().then((data) => {
-      if (isMounted) {
-        setPeople(data.slice(0, 4));
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if (talentStatus === "idle") {
+      dispatch(fetchFreelancers());
+    }
+  }, [dispatch, talentStatus]);
+
+  const people = useMemo(() => freelancers.slice(0, 4), [freelancers]);
 
   return (
     <section className="freelancers">

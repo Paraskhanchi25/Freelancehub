@@ -1,29 +1,67 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
-import { jobService } from "../../../services/jobService";
-import { proposalService } from "../../../services/proposalService";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser } from "../../../store/slices/authSlice";
+import {
+  fetchJobById,
+  deleteJob,
+  clearSelectedJob,
+  selectSelectedJob,
+  selectJobDetailStatus,
+} from "../../../store/slices/jobsSlice";
+import {
+  fetchProposals,
+  createProposal,
+  updateProposalStatus,
+  selectAllProposals,
+  selectProposalsStatus,
+} from "../../../store/slices/proposalsSlice";
 import "./JobDetails.css";
 
 function JobDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
+  const selectedJob = useAppSelector(selectSelectedJob);
+  const jobDetailStatus = useAppSelector(selectJobDetailStatus);
+  const allProposals = useAppSelector(selectAllProposals);
+  const proposalsStatus = useAppSelector(selectProposalsStatus);
 
-  const [job, setJob] = useState(null);
-  const [jobProposals, setJobProposals] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
   // Proposal submission form state for freelancers
   const [showApplyModal, setShowApplyModal] = useState(false);
-  const [bidAmount, setBidAmount] = useState("");
+  const [bidDraft, setBidDraft] = useState(null);
+  const [prevRouteId, setPrevRouteId] = useState(id);
   const [estimatedDays, setEstimatedDays] = useState("3-5 days");
   const [coverLetter, setCoverLetter] = useState("");
   const [submittingProposal, setSubmittingProposal] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+
+  if (id !== prevRouteId) {
+    setPrevRouteId(id);
+    setBidDraft(null);
+  }
+
+  const job = useMemo(() => {
+    if (!selectedJob) return null;
+    return String(selectedJob.id) === String(id) ? selectedJob : null;
+  }, [selectedJob, id]);
+
+  const bidAmount = bidDraft !== null ? bidDraft : job?.budget || "";
+
+  const jobProposals = useMemo(
+    () => allProposals.filter((p) => String(p.jobId) === String(id)),
+    [allProposals, id]
+  );
+
+  const loading =
+    jobDetailStatus === "idle" ||
+    jobDetailStatus === "loading" ||
+    (selectedJob !== null && String(selectedJob.id) !== String(id));
 
   useEffect(() => {
     if (!showApplyModal) return;
@@ -35,33 +73,17 @@ function JobDetails() {
   }, [showApplyModal]);
 
   useEffect(() => {
-    let isMounted = true;
-
-    jobService
-      .getJobById(id)
-      .then((found) => {
-        if (!isMounted) return;
-        setJob(found);
-        if (found) {
-          setBidAmount(found.budget || "");
-          return proposalService.getProposalsByJobId(id);
-        }
-        return [];
-      })
-      .then((props) => {
-        if (!isMounted) return;
-        setJobProposals(props || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error loading job:", err);
-        if (isMounted) setLoading(false);
-      });
-
+    dispatch(fetchJobById(id));
     return () => {
-      isMounted = false;
+      dispatch(clearSelectedJob());
     };
-  }, [id]);
+  }, [dispatch, id]);
+
+  useEffect(() => {
+    if (proposalsStatus === "idle") {
+      dispatch(fetchProposals());
+    }
+  }, [dispatch, proposalsStatus]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -75,8 +97,12 @@ function JobDetails() {
     if (!confirmed) return;
 
     setDeleting(true);
-    await jobService.deleteJob(job.id);
-    navigate("/find-work");
+    try {
+      await dispatch(deleteJob(job.id)).unwrap();
+      navigate("/find-work");
+    } catch {
+      setDeleting(false);
+    }
   };
 
   // Submit Proposal
@@ -89,28 +115,29 @@ function JobDetails() {
 
     setSubmittingProposal(true);
     try {
-      const newProp = await proposalService.createProposal({
-        jobId: job.id,
-        jobTitle: job.title,
-        clientId: job.clientId || "",
-        clientEmail: job.clientEmail || "",
-        freelancerId: user.id,
-        freelancerName: user.name,
-        freelancerEmail: user.email,
-        freelancerAvatar: user.avatar || "",
-        freelancerRole: user.title || "Freelancer",
-        bidAmount: bidAmount.trim(),
-        estimatedDays: estimatedDays.trim(),
-        coverLetter: coverLetter.trim(),
-        status: "Under Review",
-      });
+      await dispatch(
+        createProposal({
+          jobId: job.id,
+          jobTitle: job.title,
+          clientId: job.clientId || "",
+          clientEmail: job.clientEmail || "",
+          freelancerId: user.id,
+          freelancerName: user.name,
+          freelancerEmail: user.email,
+          freelancerAvatar: user.avatar || "",
+          freelancerRole: user.title || "Freelancer",
+          bidAmount: bidAmount.trim(),
+          estimatedDays: estimatedDays.trim(),
+          coverLetter: coverLetter.trim(),
+          status: "Under Review",
+        })
+      ).unwrap();
 
-      setJobProposals((prev) => [newProp, ...prev]);
-      setJob((prev) => prev ? { ...prev, proposals: (prev.proposals || 0) + 1 } : prev);
       setShowApplyModal(false);
       showToast("🎉 Proposal submitted successfully! Track it in your Freelancer Dashboard.");
     } catch (err) {
-      alert("Failed to submit proposal: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to submit proposal: " + (msg || "Unknown error"));
     } finally {
       setSubmittingProposal(false);
     }
@@ -118,15 +145,17 @@ function JobDetails() {
 
   // Client proposal status updates
   const handleUpdateStatus = async (propId, newStatus, freelancerName) => {
-    await proposalService.updateProposalStatus(propId, newStatus);
-    setJobProposals((prev) =>
-      prev.map((p) => (p.id === propId ? { ...p, status: newStatus } : p))
-    );
-    showToast(
-      newStatus === "Hired"
-        ? `🎉 Hired ${freelancerName}! An active contract has been established.`
-        : `Proposal updated to: ${newStatus}`
-    );
+    try {
+      await dispatch(updateProposalStatus({ id: propId, status: newStatus })).unwrap();
+      showToast(
+        newStatus === "Hired"
+          ? `🎉 Hired ${freelancerName}! An active contract has been established.`
+          : `Proposal updated to: ${newStatus}`
+      );
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err?.message;
+      showToast(msg || "Failed to update proposal status.");
+    }
   };
 
   if (loading) {
@@ -461,7 +490,7 @@ function JobDetails() {
                   type="text"
                   required
                   value={bidAmount}
-                  onChange={(e) => setBidAmount(e.target.value)}
+                  onChange={(e) => setBidDraft(e.target.value)}
                   placeholder="e.g. 7500"
                 />
               </div>

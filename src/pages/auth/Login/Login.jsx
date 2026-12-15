@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch } from "../../../store/hooks";
+import { loginUser } from "../../../store/slices/authSlice";
 import "./Login.css";
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const dispatch = useAppDispatch();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +23,7 @@ function Login() {
     setLoading(true);
 
     try {
-      const loggedUser = await login(email, password);
+      const loggedUser = await dispatch(loginUser({ email, password })).unwrap();
 
       // Safe local redirect check (prevents open redirects and verifies role match)
       const isSafeLocal =
@@ -62,7 +63,8 @@ function Login() {
         navigate("/client-dashboard", { replace: true });
       }
     } catch (err) {
-      setError(err.message || "Failed to log in.");
+      const msg = typeof err === "string" ? err : err?.message;
+      setError(msg || "Failed to log in.");
     } finally {
       setLoading(false);
     }

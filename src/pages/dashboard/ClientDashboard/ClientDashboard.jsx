@@ -1,59 +1,75 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
-import { jobService } from "../../../services/jobService";
-import { proposalService } from "../../../services/proposalService";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser, logoutUser } from "../../../store/slices/authSlice";
+import {
+  fetchJobs,
+  updateJob,
+  deleteJob,
+  selectAllJobs,
+  selectJobsStatus,
+} from "../../../store/slices/jobsSlice";
+import {
+  fetchProposals,
+  updateProposalStatus,
+  selectAllProposals,
+  selectProposalsStatus,
+} from "../../../store/slices/proposalsSlice";
 import "./ClientDashboard.css";
 
 function ClientDashboard() {
-  const { user, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
+  const allJobs = useAppSelector(selectAllJobs);
+  const jobsStatus = useAppSelector(selectJobsStatus);
+  const allProposals = useAppSelector(selectAllProposals);
+  const proposalsStatus = useAppSelector(selectProposalsStatus);
   const navigate = useNavigate();
   const location = useLocation();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [postedJobs, setPostedJobs] = useState([]);
-  const [proposals, setProposals] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState(() => location.state?.message || "");
   const [failedAvatar, setFailedAvatar] = useState(null);
   const showAvatar = Boolean(user?.avatar && failedAvatar !== user.avatar);
 
   useEffect(() => {
-    let isMounted = true;
     if (!user) return;
+    if (jobsStatus === "idle") {
+      dispatch(fetchJobs());
+    }
+    if (proposalsStatus === "idle") {
+      dispatch(fetchProposals());
+    }
+  }, [user, jobsStatus, proposalsStatus, dispatch]);
 
-    Promise.all([jobService.getJobs(), proposalService.getProposals()])
-      .then(([allJobs, allProps]) => {
-        if (!isMounted) return;
-        const myJobs = allJobs.filter(
-          (j) =>
-            (j.clientId && String(j.clientId) === String(user.id)) ||
-            (j.clientEmail && j.clientEmail.toLowerCase() === user.email?.toLowerCase()) ||
-            (j.client && j.client.toLowerCase() === user.name?.toLowerCase())
-        );
-        setPostedJobs(myJobs);
+  const loading =
+    jobsStatus === "idle" ||
+    jobsStatus === "loading" ||
+    proposalsStatus === "idle" ||
+    proposalsStatus === "loading";
 
-        const jobIds = myJobs.map((j) => String(j.id));
-        const myProps = allProps.filter(
-          (p) =>
-            (p.clientId && String(p.clientId) === String(user.id)) ||
-            (p.clientEmail && p.clientEmail.toLowerCase() === user.email?.toLowerCase()) ||
-            jobIds.includes(String(p.jobId))
-        );
-        setProposals(myProps);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error loading client data:", err);
-        if (isMounted) setLoading(false);
-      });
+  const postedJobs = useMemo(() => {
+    if (!user) return [];
+    return allJobs.filter(
+      (j) =>
+        (j.clientId && String(j.clientId) === String(user.id)) ||
+        (j.clientEmail && j.clientEmail.toLowerCase() === user.email?.toLowerCase()) ||
+        (j.client && j.client.toLowerCase() === user.name?.toLowerCase())
+    );
+  }, [allJobs, user]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [user]);
+  const proposals = useMemo(() => {
+    if (!user) return [];
+    const jobIds = postedJobs.map((j) => String(j.id));
+    return allProposals.filter(
+      (p) =>
+        (p.clientId && String(p.clientId) === String(user.id)) ||
+        (p.clientEmail && p.clientEmail.toLowerCase() === user.email?.toLowerCase()) ||
+        jobIds.includes(String(p.jobId))
+    );
+  }, [allProposals, postedJobs, user]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -65,11 +81,13 @@ function ClientDashboard() {
   // Toggle status (Active <-> Closed) - UPDATE
   const handleToggleStatus = async (job) => {
     const newStatus = job.status?.toLowerCase() === "active" ? "Closed" : "Active";
-    await jobService.updateJob(job.id, { status: newStatus });
-    setPostedJobs((prev) =>
-      prev.map((j) => (String(j.id) === String(job.id) ? { ...j, status: newStatus } : j))
-    );
-    showToast(`Status for "${job.title}" updated to ${newStatus}`);
+    try {
+      await dispatch(updateJob({ id: job.id, updatedFields: { status: newStatus } })).unwrap();
+      showToast(`Status for "${job.title}" updated to ${newStatus}`);
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err?.message;
+      showToast(msg || "Failed to update job status.");
+    }
   };
 
   // Delete job - DELETE
@@ -79,22 +97,28 @@ function ClientDashboard() {
     );
     if (!confirmed) return;
 
-    await jobService.deleteJob(jobId);
-    setPostedJobs((prev) => prev.filter((j) => String(j.id) !== String(jobId)));
-    showToast(`Job "${jobTitle}" deleted successfully`);
+    try {
+      await dispatch(deleteJob(jobId)).unwrap();
+      showToast(`Job "${jobTitle}" deleted successfully`);
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err?.message;
+      showToast(msg || "Failed to delete job.");
+    }
   };
 
   // Proposal action handlers
   const handleUpdateProposalStatus = async (propId, newStatus, freelancerName) => {
-    await proposalService.updateProposalStatus(propId, newStatus);
-    setProposals((prev) =>
-      prev.map((p) => (p.id === propId ? { ...p, status: newStatus } : p))
-    );
-    showToast(
-      newStatus === "Hired"
-        ? `🎉 Hired ${freelancerName}! Active contract started.`
-        : `Proposal updated to: ${newStatus}`
-    );
+    try {
+      await dispatch(updateProposalStatus({ id: propId, status: newStatus })).unwrap();
+      showToast(
+        newStatus === "Hired"
+          ? `🎉 Hired ${freelancerName}! Active contract started.`
+          : `Proposal updated to: ${newStatus}`
+      );
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err?.message;
+      showToast(msg || "Failed to update proposal status.");
+    }
   };
 
   // Derived real data
@@ -188,7 +212,7 @@ function ClientDashboard() {
             <button
               type="button"
               onClick={() => {
-                logout();
+                dispatch(logoutUser());
                 navigate("/login");
               }}
               style={{ color: "#ef4444", marginTop: "12px" }}

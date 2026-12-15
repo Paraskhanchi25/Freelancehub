@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser, updateUserProfile } from "../../../store/slices/authSlice";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
 import "./CompleteProfile.css";
 
 export default function CompleteProfile() {
-  const { user, updateProfile } = useAuth();
+  const user = useAppSelector(selectCurrentUser);
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -115,7 +117,11 @@ export default function CompleteProfile() {
     }
 
     try {
-      await updateProfile(updatedData);
+      if (user) {
+        await dispatch(
+          updateUserProfile({ id: user.id, updatedFields: updatedData })
+        ).unwrap();
+      }
       setToast("Profile successfully saved!");
       setTimeout(() => {
         if (user?.role === "admin") {
@@ -127,7 +133,8 @@ export default function CompleteProfile() {
         }
       }, 900);
     } catch (err) {
-      alert("Failed to save profile: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to save profile: " + (msg || "Unknown error"));
     } finally {
       setSaving(false);
     }
@@ -135,7 +142,11 @@ export default function CompleteProfile() {
 
   const handleSkip = async () => {
     // If they skip, mark profileCompleted as false
-    await updateProfile({ profileCompleted: false });
+    if (user) {
+      await dispatch(
+        updateUserProfile({ id: user.id, updatedFields: { profileCompleted: false } })
+      ).unwrap();
+    }
     if (user?.role === "admin") {
       navigate("/admin-dashboard");
     } else if (isFreelancer) {

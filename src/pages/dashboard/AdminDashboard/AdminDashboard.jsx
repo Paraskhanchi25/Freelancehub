@@ -2,22 +2,46 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
-import { useAuth } from "../../../context/useAuth";
-import { authService } from "../../../services/authService";
-import { jobService } from "../../../services/jobService";
-import { proposalService } from "../../../services/proposalService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
+  selectCurrentUser,
+  logoutUser,
+  fetchUsers,
+  updateUserProfile,
+  deleteUserAccount,
+  provisionUserByAdmin,
+  selectAllUsers,
+  selectUsersStatus,
+} from "../../../store/slices/authSlice";
+import {
+  fetchJobs,
+  updateJob,
+  deleteJob,
+  selectAllJobs,
+  selectJobsStatus,
+} from "../../../store/slices/jobsSlice";
+import {
+  fetchProposals,
+  updateProposalStatus,
+  deleteProposal,
+  selectAllProposals,
+  selectProposalsStatus,
+} from "../../../store/slices/proposalsSlice";
 import "./AdminDashboard.css";
 
 export default function AdminDashboard() {
-  const { user, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
+  const users = useAppSelector(selectAllUsers);
+  const usersStatus = useAppSelector(selectUsersStatus);
+  const jobs = useAppSelector(selectAllJobs);
+  const jobsStatus = useAppSelector(selectJobsStatus);
+  const proposals = useAppSelector(selectAllProposals);
+  const proposalsStatus = useAppSelector(selectProposalsStatus);
   const navigate = useNavigate();
   const location = useLocation();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [users, setUsers] = useState([]);
-  const [jobs, setJobs] = useState([]);
-  const [proposals, setProposals] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState(() => location.state?.message || "");
 
@@ -54,22 +78,19 @@ export default function AdminDashboard() {
   const loadData = useCallback(async () => {
     setRefreshing(true);
     try {
-      const [u, j, p] = await Promise.all([
-        authService.getUsers(),
-        jobService.getJobs(),
-        proposalService.getProposals(),
+      await Promise.all([
+        dispatch(fetchUsers()).unwrap(),
+        dispatch(fetchJobs()).unwrap(),
+        dispatch(fetchProposals()).unwrap(),
       ]);
-      setUsers(u || []);
-      setJobs(j || []);
-      setProposals(p || []);
     } catch (err) {
       console.error("Failed to load admin data:", err);
-      showNotification("Failed to refresh data: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      showNotification("Failed to refresh data: " + (msg || "Unknown error"));
     } finally {
       setRefreshing(false);
-      setLoading(false);
     }
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     if (!showAddUser) return;
@@ -81,52 +102,43 @@ export default function AdminDashboard() {
   }, [showAddUser]);
 
   useEffect(() => {
-    let isMounted = true;
-    Promise.all([
-      authService.getUsers(),
-      jobService.getJobs(),
-      proposalService.getProposals(),
-    ])
-      .then(([u, j, p]) => {
-        if (!isMounted) return;
-        setUsers(u || []);
-        setJobs(j || []);
-        setProposals(p || []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to load admin data on mount:", err);
-        if (isMounted) setLoading(false);
-      });
+    if (usersStatus === "idle") dispatch(fetchUsers());
+    if (jobsStatus === "idle") dispatch(fetchJobs());
+    if (proposalsStatus === "idle") dispatch(fetchProposals());
+  }, [dispatch, usersStatus, jobsStatus, proposalsStatus]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const loading =
+    !refreshing &&
+    (usersStatus === "idle" ||
+      usersStatus === "loading" ||
+      jobsStatus === "idle" ||
+      jobsStatus === "loading" ||
+      proposalsStatus === "idle" ||
+      proposalsStatus === "loading");
 
   // User Management Handlers
   const handleToggleUserStatus = async (targetUser) => {
     const newStatus = targetUser.status === "Suspended" ? "Active" : "Suspended";
     try {
-      await authService.updateUser(targetUser.id, { status: newStatus });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === targetUser.id ? { ...u, status: newStatus } : u))
-      );
+      await dispatch(
+        updateUserProfile({ id: targetUser.id, updatedFields: { status: newStatus } })
+      ).unwrap();
       showNotification(`User ${targetUser.name} marked as ${newStatus}`);
     } catch (err) {
-      alert("Failed to update status: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to update status: " + (msg || "Unknown error"));
     }
   };
 
   const handleChangeRole = async (userId, newRole) => {
     try {
-      await authService.updateUser(userId, { role: newRole });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
-      );
+      await dispatch(
+        updateUserProfile({ id: userId, updatedFields: { role: newRole } })
+      ).unwrap();
       showNotification(`User role updated to ${newRole}`);
     } catch (err) {
-      alert("Failed to update role: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to update role: " + (msg || "Unknown error"));
     }
   };
 
@@ -135,11 +147,11 @@ export default function AdminDashboard() {
       return;
     }
     try {
-      await authService.deleteUser(userId);
-      setUsers((prev) => prev.filter((u) => u.id !== userId));
+      await dispatch(deleteUserAccount(userId)).unwrap();
       showNotification(`User "${userName}" deleted successfully`);
     } catch (err) {
-      alert("Failed to delete user: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to delete user: " + (msg || "Unknown error"));
     }
   };
 
@@ -147,7 +159,7 @@ export default function AdminDashboard() {
     e.preventDefault();
     setCreatingUser(true);
     try {
-      await authService.signup(newUserData);
+      await dispatch(provisionUserByAdmin(newUserData)).unwrap();
       showNotification(`User "${newUserData.name}" created successfully!`);
       setShowAddUser(false);
       setNewUserData({
@@ -158,9 +170,9 @@ export default function AdminDashboard() {
         title: "",
         hourlyRate: "",
       });
-      await loadData();
     } catch (err) {
-      alert("Error creating user: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Error creating user: " + (msg || "Unknown error"));
     } finally {
       setCreatingUser(false);
     }
@@ -170,48 +182,48 @@ export default function AdminDashboard() {
   const handleToggleJobStatus = async (job) => {
     const newStatus = job.status?.toLowerCase() === "active" ? "Closed" : "Active";
     try {
-      await jobService.updateJob(job.id, { status: newStatus });
-      setJobs((prev) =>
-        prev.map((j) => (j.id === job.id ? { ...j, status: newStatus } : j))
-      );
+      await dispatch(
+        updateJob({ id: job.id, updatedFields: { status: newStatus } })
+      ).unwrap();
       showNotification(`Job "${job.title}" marked as ${newStatus}`);
     } catch (err) {
-      alert("Failed to update job status: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to update job status: " + (msg || "Unknown error"));
     }
   };
 
   const handleDeleteJob = async (jobId, jobTitle) => {
     if (!window.confirm(`Permanently delete job "${jobTitle}"?`)) return;
     try {
-      await jobService.deleteJob(jobId);
-      setJobs((prev) => prev.filter((j) => j.id !== jobId));
+      await dispatch(deleteJob(jobId)).unwrap();
       showNotification(`Job "${jobTitle}" removed`);
     } catch (err) {
-      alert("Failed to delete job: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to delete job: " + (msg || "Unknown error"));
     }
   };
 
   // Proposal Moderation Handlers
   const handleUpdateProposalStatus = async (propId, newStatus) => {
     try {
-      await proposalService.updateProposalStatus(propId, newStatus);
-      setProposals((prev) =>
-        prev.map((p) => (p.id === propId ? { ...p, status: newStatus } : p))
-      );
+      await dispatch(
+        updateProposalStatus({ id: propId, status: newStatus })
+      ).unwrap();
       showNotification(`Proposal status updated to "${newStatus}"`);
     } catch (err) {
-      alert("Failed to update proposal: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to update proposal: " + (msg || "Unknown error"));
     }
   };
 
   const handleDeleteProposal = async (proposalId) => {
     if (!window.confirm("Permanently delete this proposal?")) return;
     try {
-      await proposalService.deleteProposal(proposalId);
-      setProposals((prev) => prev.filter((p) => p.id !== proposalId));
+      await dispatch(deleteProposal(proposalId)).unwrap();
       showNotification("Proposal removed successfully");
     } catch (err) {
-      alert("Failed to delete proposal: " + err.message);
+      const msg = typeof err === "string" ? err : err?.message;
+      alert("Failed to delete proposal: " + (msg || "Unknown error"));
     }
   };
 
@@ -433,7 +445,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => {
-                logout();
+                dispatch(logoutUser());
                 navigate("/login");
               }}
               style={{ color: "#ef4444", marginTop: "15px" }}

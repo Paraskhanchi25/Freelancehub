@@ -1,9 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
-import { talentService } from "../../../services/talentService";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser } from "../../../store/slices/authSlice";
+import {
+  fetchFreelancerById,
+  clearSelectedTalent,
+  selectSelectedTalent,
+  selectTalentDetailStatus,
+} from "../../../store/slices/talentSlice";
 import HireModal from "../../../components/talent/HireModal/HireModal";
 import "./Profile.css";
 
@@ -11,26 +17,37 @@ function Profile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
+  const selectedTalent = useAppSelector(selectSelectedTalent);
+  const talentDetailStatus = useAppSelector(selectTalentDetailStatus);
 
-  const [person, setPerson] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState("");
-  const [imgError, setImgError] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState(null);
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
 
+  const normalizedRouteId = String(id || "").replace(/^usr-/, "");
+
+  const person = useMemo(() => {
+    if (!selectedTalent) return null;
+    const normalizedTalentId = String(selectedTalent.id || "").replace(/^usr-/, "");
+    return normalizedTalentId === normalizedRouteId ? selectedTalent : null;
+  }, [selectedTalent, normalizedRouteId]);
+
+  const showAvatar = Boolean(person?.image && failedImageUrl !== person.image);
+
+  const loading =
+    talentDetailStatus === "idle" ||
+    talentDetailStatus === "loading" ||
+    (selectedTalent !== null &&
+      String(selectedTalent.id || "").replace(/^usr-/, "") !== normalizedRouteId);
+
   useEffect(() => {
-    let isMounted = true;
-    talentService.getFreelancerById(id).then((found) => {
-      if (isMounted) {
-        setPerson(found);
-        setLoading(false);
-      }
-    });
+    dispatch(fetchFreelancerById(id));
     return () => {
-      isMounted = false;
+      dispatch(clearSelectedTalent());
     };
-  }, [id]);
+  }, [dispatch, id]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -127,11 +144,11 @@ function Profile() {
               {/* Profile Header Card */}
               <div className="profile-header-card">
                 <div className="profile-avatar-wrapper">
-                  {!imgError && person.image ? (
+                  {showAvatar ? (
                     <img
                       src={person.image}
                       alt={person.name}
-                      onError={() => setImgError(true)}
+                      onError={() => setFailedImageUrl(person.image)}
                       className="profile-avatar-large"
                     />
                   ) : (

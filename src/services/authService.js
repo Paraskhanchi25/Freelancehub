@@ -222,6 +222,69 @@ export const authService = {
     return sessionData;
   },
 
+  // Provision a user account from Admin Command Center without replacing active admin session
+  async provisionUser(userData) {
+    const users = await this.getUsers();
+    const cleanEmail = userData.email.trim().toLowerCase();
+
+    const exists = users.some((u) => u.email.toLowerCase() === cleanEmail);
+    if (exists) {
+      throw new Error("An account with this email already exists.");
+    }
+
+    const allowedRoles = ["client", "freelancer", "admin"];
+    const finalRole = allowedRoles.includes(userData.role) ? userData.role : "client";
+
+    const newUser = {
+      id: "usr-" + Date.now().toString(),
+      name: userData.name.trim(),
+      email: cleanEmail,
+      password: userData.password,
+      role: finalRole,
+      title:
+        userData.title?.trim() ||
+        (finalRole === "admin"
+          ? "Platform Administrator"
+          : finalRole === "client"
+          ? "Client Account"
+          : "Freelancer"),
+      avatar: userData.avatar || "",
+      company:
+        userData.company?.trim() ||
+        (finalRole === "client" ? "Independent Client" : "Freelance"),
+      bio: userData.bio || "",
+      skills: Array.isArray(userData.skills) ? userData.skills : [],
+      hourlyRate: userData.hourlyRate || "",
+      location: userData.location || "",
+      phone: userData.phone || "",
+      website: userData.website || "",
+      experience: userData.experience || "",
+      availability: "Available now",
+      profileCompleted: false,
+      status: "Active",
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      const res = await fetch(API_BASE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newUser),
+      });
+
+      if (res.ok) {
+        const created = await res.json();
+        memoryUsers = [created, ...memoryUsers];
+        return created;
+      }
+    } catch {
+      // Fallback
+    }
+
+    memoryUsers = [newUser, ...memoryUsers];
+    return newUser;
+  },
+
   // Update existing user profile
   async updateUser(id, updatedFields) {
     // Role is immutable: a user cannot acquire or change their role through profile update

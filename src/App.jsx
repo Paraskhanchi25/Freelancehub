@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
+import { Provider } from "react-redux";
+import { store } from "./store";
 import ProtectedRoute from "./components/common/ProtectedRoute/ProtectedRoute";
 import "./services/storageCleanup";
 
@@ -34,7 +35,7 @@ import AdminDashboard from "./pages/dashboard/AdminDashboard/AdminDashboard";
 
 function App() {
   return (
-    <AuthProvider>
+    <Provider store={store}>
       <BrowserRouter>
         <Routes>
           {/* Public Routes */}
@@ -118,7 +119,7 @@ function App() {
           />
         </Routes>
       </BrowserRouter>
-    </AuthProvider>
+    </Provider>
   );
 }
 

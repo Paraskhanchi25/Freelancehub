@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser, logoutUser } from "../../../store/slices/authSlice";
 import "./Navbar.css";
 
 function Navbar() {
-  const { user, logout } = useAuth();
+  const user = useAppSelector(selectCurrentUser);
+  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -20,7 +22,7 @@ function Navbar() {
   }, [mobileMenuOpen]);
 
   const handleLogout = () => {
-    logout();
+    dispatch(logoutUser());
     setMobileMenuOpen(false);
     navigate("/login");
   };

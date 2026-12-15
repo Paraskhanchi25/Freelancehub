@@ -1,23 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { jobService } from "../../../services/jobService";
-import { proposalService } from "../../../services/proposalService";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser } from "../../../store/slices/authSlice";
+import {
+  fetchJobs,
+  selectAllJobs,
+  selectJobsStatus,
+} from "../../../store/slices/jobsSlice";
+import { createProposal } from "../../../store/slices/proposalsSlice";
 import "./HireModal.css";
 
 function HireModal({ freelancer, isOpen, onClose }) {
-  const { user } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
+  const allJobs = useAppSelector(selectAllJobs);
+  const jobsStatus = useAppSelector(selectJobsStatus);
   const navigate = useNavigate();
 
-  const [clientJobs, setClientJobs] = useState([]);
-  const [selectedJobId, setSelectedJobId] = useState("");
-  const [hireMode, setHireMode] = useState("existing"); // 'existing' or 'new'
-  const [offerAmount, setOfferAmount] = useState("");
+  const [selectedJobIdState, setSelectedJobIdState] = useState("");
+  const [hireModeState, setHireModeState] = useState(null); // 'existing' or 'new'
+  const [offerAmountState, setOfferAmountState] = useState(null);
   const [estimatedDays, setEstimatedDays] = useState("5-7 days");
   const [contractMessage, setContractMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [successData, setSuccessData] = useState(null);
-  const [loadingJobs, setLoadingJobs] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -31,48 +37,52 @@ function HireModal({ freelancer, isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen || !user) return;
+    if (jobsStatus === "idle") {
+      dispatch(fetchJobs());
+    }
+  }, [isOpen, user, jobsStatus, dispatch]);
 
-    let isMounted = true;
+  const loadingJobs = Boolean(isOpen && user && (jobsStatus === "idle" || jobsStatus === "loading"));
 
-    // Fetch jobs posted by this client
-    jobService
-      .getJobsByClient(user.id, user.email, user.name)
-      .then((jobs) => {
-        if (!isMounted) return;
-        const activeOnly = (jobs || []).filter(
-          (j) => j.status?.toLowerCase() === "active"
-        );
-        setClientJobs(activeOnly);
-        if (activeOnly.length > 0) {
-          setSelectedJobId(String(activeOnly[0].id));
-          setOfferAmount(activeOnly[0].budget || freelancer?.rate || "5,000");
-        } else {
-          // If client has no jobs, default to "new" mode
-          setHireMode("new");
-        }
-        setLoadingJobs(false);
-      })
-      .catch((err) => {
-        console.error("Failed to load client jobs:", err);
-        if (isMounted) setLoadingJobs(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isOpen, user, freelancer]);
+  const clientJobs = useMemo(() => {
+    if (!user) return [];
+    const uid = user.id ? String(user.id) : null;
+    const uEmail = user.email?.toLowerCase() || "";
+    const uName = user.name?.toLowerCase() || "";
+    return allJobs.filter((j) => {
+      if (j.status?.toLowerCase() !== "active") return false;
+      if (uid && j.clientId && String(j.clientId) === uid) return true;
+      if (uEmail && j.clientEmail?.toLowerCase() === uEmail) return true;
+      if (uName && j.client?.toLowerCase() === uName) return true;
+      return false;
+    });
+  }, [allJobs, user]);
 
   if (!isOpen || !freelancer) return null;
+
+  const selectedJobId =
+    selectedJobIdState && clientJobs.some((j) => String(j.id) === String(selectedJobIdState))
+      ? selectedJobIdState
+      : clientJobs[0]
+      ? String(clientJobs[0].id)
+      : "";
+
+  const hireMode = hireModeState || (clientJobs.length > 0 ? "existing" : "new");
 
   // Selected job object
   const selectedJob = clientJobs.find((j) => String(j.id) === String(selectedJobId));
 
+  const offerAmount =
+    offerAmountState !== null
+      ? offerAmountState
+      : selectedJob?.budget || freelancer?.rate || "5,000";
+
   const handleJobSelectChange = (e) => {
     const jobId = e.target.value;
-    setSelectedJobId(jobId);
+    setSelectedJobIdState(jobId);
     const chosen = clientJobs.find((j) => String(j.id) === String(jobId));
     if (chosen?.budget) {
-      setOfferAmount(chosen.budget);
+      setOfferAmountState(chosen.budget);
     }
   };
 
@@ -92,29 +102,32 @@ function HireModal({ freelancer, isOpen, onClose }) {
 
     setSubmitting(true);
     try {
-      // Create hired contract proposal in proposalService
-      const newContract = await proposalService.createProposal({
-        jobId: selectedJob.id,
-        jobTitle: selectedJob.title,
-        clientId: user.id,
-        clientEmail: user.email,
-        freelancerId: freelancer.id,
-        freelancerName: freelancer.name,
-        freelancerEmail: freelancer.email || `${freelancer.name.toLowerCase().replace(/\s+/g, "")}@example.com`,
-        freelancerAvatar: freelancer.image || freelancer.avatar || "",
-        freelancerRole: freelancer.role || freelancer.title || "Freelancer",
-        bidAmount: offerAmount.trim(),
-        estimatedDays: estimatedDays.trim(),
-        coverLetter:
-          contractMessage.trim() ||
-          `Direct Hire Offer from ${user.name}: We would love to have you work on our "${selectedJob.title}" project under agreed terms.`,
-        status: "Hired",
-      });
+      // Create hired contract proposal via Redux proposals slice
+      const newContract = await dispatch(
+        createProposal({
+          jobId: selectedJob.id,
+          jobTitle: selectedJob.title,
+          clientId: user.id,
+          clientEmail: user.email,
+          freelancerId: freelancer.id,
+          freelancerName: freelancer.name,
+          freelancerEmail: freelancer.email || `${freelancer.name.toLowerCase().replace(/\s+/g, "")}@example.com`,
+          freelancerAvatar: freelancer.image || freelancer.avatar || "",
+          freelancerRole: freelancer.role || freelancer.title || "Freelancer",
+          bidAmount: offerAmount.trim(),
+          estimatedDays: estimatedDays.trim(),
+          coverLetter:
+            contractMessage.trim() ||
+            `Direct Hire Offer from ${user.name}: We would love to have you work on our "${selectedJob.title}" project under agreed terms.`,
+          status: "Hired",
+        })
+      ).unwrap();
 
       setSuccessData(newContract);
     } catch (err) {
       console.error("Hiring error:", err);
-      setError("Failed to create hiring contract. Please try again.");
+      const msg = typeof err === "string" ? err : err?.message;
+      setError(msg || "Failed to create hiring contract. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -211,14 +224,14 @@ function HireModal({ freelancer, isOpen, onClose }) {
               <button
                 type="button"
                 className={`hire-tab-btn ${hireMode === "existing" ? "active" : ""}`}
-                onClick={() => setHireMode("existing")}
+                onClick={() => setHireModeState("existing")}
               >
                 📁 Hire for an Existing Project
               </button>
               <button
                 type="button"
                 className={`hire-tab-btn ${hireMode === "new" ? "active" : ""}`}
-                onClick={() => setHireMode("new")}
+                onClick={() => setHireModeState("new")}
               >
                 ✨ Post a New Job for {freelancer.name}
               </button>
@@ -284,7 +297,7 @@ function HireModal({ freelancer, isOpen, onClose }) {
                           type="text"
                           placeholder="e.g. 15,000"
                           value={offerAmount}
-                          onChange={(e) => setOfferAmount(e.target.value)}
+                          onChange={(e) => setOfferAmountState(e.target.value)}
                           required
                           className="hire-input"
                         />

@@ -3,13 +3,21 @@ import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
 import JobCard from "../../../components/jobs/JobCard/JobCard";
-import { jobService } from "../../../services/jobService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
+  fetchJobs,
+  selectAllJobs,
+  selectJobsStatus,
+} from "../../../store/slices/jobsSlice";
 import "./FindWork.css";
 
 function FindWork() {
+  const dispatch = useAppDispatch();
+  const jobs = useAppSelector(selectAllJobs);
+  const jobsStatus = useAppSelector(selectJobsStatus);
+  const loading = jobsStatus === "idle" || jobsStatus === "loading";
+
   const [searchParams, setSearchParams] = useSearchParams();
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   const searchFromUrl = searchParams.get("search") || "";
   const [searchTerm, setSearchTerm] = useState(searchFromUrl);
@@ -25,17 +33,10 @@ function FindWork() {
   }
 
   useEffect(() => {
-    let isMounted = true;
-    jobService.getJobs().then((data) => {
-      if (isMounted) {
-        setJobs(data || []);
-        setLoading(false);
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if (jobsStatus === "idle") {
+      dispatch(fetchJobs());
+    }
+  }, [dispatch, jobsStatus]);
 
   // Extract unique categories
   const categories = useMemo(() => {

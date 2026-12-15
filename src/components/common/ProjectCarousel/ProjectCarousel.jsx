@@ -1,6 +1,11 @@
-import { useRef, useState, useEffect } from "react";
+import { useRef, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { jobService } from "../../../services/jobService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
+  fetchJobs,
+  selectAllJobs,
+  selectJobsStatus,
+} from "../../../store/slices/jobsSlice";
 import "./ProjectCarousel.css";
 
 const fallbackProjects = [
@@ -128,24 +133,23 @@ const fallbackProjects = [
 
 function ProjectCarousel() {
   const trackRef = useRef(null);
-  const [projectsList, setProjectsList] = useState(fallbackProjects);
+  const dispatch = useAppDispatch();
+  const jobs = useAppSelector(selectAllJobs);
+  const jobsStatus = useAppSelector(selectJobsStatus);
 
   useEffect(() => {
-    let isMounted = true;
-    jobService.getJobs().then((jobs) => {
-      if (isMounted && Array.isArray(jobs) && jobs.length > 0) {
-        // Map actual jobs with images from database or fallbacks
-        const mapped = jobs.map((j, index) => ({
-          ...j,
-          image: j.image || fallbackProjects[index % fallbackProjects.length].image,
-        }));
-        setProjectsList(mapped);
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if (jobsStatus === "idle") {
+      dispatch(fetchJobs());
+    }
+  }, [dispatch, jobsStatus]);
+
+  const projectsList = useMemo(() => {
+    if (!Array.isArray(jobs) || jobs.length === 0) return fallbackProjects;
+    return jobs.map((j, index) => ({
+      ...j,
+      image: j.image || fallbackProjects[index % fallbackProjects.length].image,
+    }));
+  }, [jobs]);
 
   const scrollByAmount = (direction) => {
     const track = trackRef.current;

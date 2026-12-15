@@ -3,15 +3,17 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
 import ImageUpload from "../../../components/common/ImageUpload/ImageUpload";
-import { jobService } from "../../../services/jobService";
-import { proposalService } from "../../../services/proposalService";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser } from "../../../store/slices/authSlice";
+import { createJob } from "../../../store/slices/jobsSlice";
+import { createProposal } from "../../../store/slices/proposalsSlice";
 import "./PostJob.css";
 
 function PostJob() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
 
   const targetFreelancer = location.state?.targetFreelancer;
   const targetFreelancerId = location.state?.targetFreelancerId;
@@ -55,19 +57,21 @@ function PostJob() {
 
     try {
       setLoading(true);
-      const newJob = await jobService.createJob({
-        title: formData.title,
-        category: formData.category,
-        description: formData.description,
-        skills: formData.skills.split(",").map((s) => s.trim()).filter(Boolean),
-        budget: formData.budget,
-        client: user?.name || formData.client || "Client",
-        clientId: user?.id || "",
-        clientEmail: user?.email || "",
-        clientAvatar: user?.avatar || "",
-        status: formData.status,
-        image: formData.image || "",
-      });
+      const newJob = await dispatch(
+        createJob({
+          title: formData.title,
+          category: formData.category,
+          description: formData.description,
+          skills: formData.skills.split(",").map((s) => s.trim()).filter(Boolean),
+          budget: formData.budget,
+          client: user?.name || formData.client || "Client",
+          clientId: user?.id || "",
+          clientEmail: user?.email || "",
+          clientAvatar: user?.avatar || "",
+          status: formData.status,
+          image: formData.image || "",
+        })
+      ).unwrap();
 
       setSuccessJob(newJob);
     } catch {
@@ -81,21 +85,23 @@ function PostJob() {
     if (!successJob || !targetFreelancerId) return;
     setHiringDirectly(true);
     try {
-      await proposalService.createProposal({
-        jobId: successJob.id,
-        jobTitle: successJob.title,
-        clientId: user?.id || "",
-        clientEmail: user?.email || "",
-        freelancerId: targetFreelancerId,
-        freelancerName: targetFreelancer,
-        freelancerEmail: `${targetFreelancer.toLowerCase().replace(/\s+/g, "")}@example.com`,
-        freelancerAvatar: "",
-        freelancerRole: successJob.category,
-        bidAmount: successJob.budget || "5,000",
-        estimatedDays: "5-7 days",
-        coverLetter: `Direct hire offer from ${user?.name || "Client"} for project: "${successJob.title}".`,
-        status: "Hired",
-      });
+      await dispatch(
+        createProposal({
+          jobId: successJob.id,
+          jobTitle: successJob.title,
+          clientId: user?.id || "",
+          clientEmail: user?.email || "",
+          freelancerId: targetFreelancerId,
+          freelancerName: targetFreelancer,
+          freelancerEmail: `${targetFreelancer.toLowerCase().replace(/\s+/g, "")}@example.com`,
+          freelancerAvatar: "",
+          freelancerRole: successJob.category,
+          bidAmount: successJob.budget || "5,000",
+          estimatedDays: "5-7 days",
+          coverLetter: `Direct hire offer from ${user?.name || "Client"} for project: "${successJob.title}".`,
+          status: "Hired",
+        })
+      ).unwrap();
       setDirectHiredSuccess(true);
     } catch (err) {
       console.error("Direct hire creation failed:", err);

@@ -3,13 +3,21 @@ import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
 import FreelancerCard from "../../../components/talent/FreelancerCard/FreelancerCard";
-import { talentService } from "../../../services/talentService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
+  fetchFreelancers,
+  selectAllFreelancers,
+  selectTalentStatus,
+} from "../../../store/slices/talentSlice";
 import "./FindTalent.css";
 
 function FindTalent() {
+  const dispatch = useAppDispatch();
+  const people = useAppSelector(selectAllFreelancers);
+  const talentStatus = useAppSelector(selectTalentStatus);
+  const loading = talentStatus === "idle" || talentStatus === "loading";
+
   const [searchParams, setSearchParams] = useSearchParams();
-  const [people, setPeople] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   const searchFromUrl = searchParams.get("search") || "";
   const [searchTerm, setSearchTerm] = useState(searchFromUrl);
@@ -25,17 +33,10 @@ function FindTalent() {
   }
 
   useEffect(() => {
-    let isMounted = true;
-    talentService.getFreelancers().then((data) => {
-      if (isMounted) {
-        setPeople(data || []);
-        setLoading(false);
-      }
-    });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    if (talentStatus === "idle") {
+      dispatch(fetchFreelancers());
+    }
+  }, [dispatch, talentStatus]);
 
   // Distinct roles for filter dropdown
   const roles = useMemo(() => {

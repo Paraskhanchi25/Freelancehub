@@ -3,12 +3,22 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
 import ImageUpload from "../../../components/common/ImageUpload/ImageUpload";
-import { jobService } from "../../../services/jobService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import {
+  fetchJobById,
+  updateJob,
+  clearSelectedJob,
+  selectSelectedJob,
+  selectJobDetailStatus,
+} from "../../../store/slices/jobsSlice";
 import "./EditJob.css";
 
 function EditJob() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const selectedJob = useAppSelector(selectSelectedJob);
+  const detailStatus = useAppSelector(selectJobDetailStatus);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -21,37 +31,49 @@ function EditJob() {
     image: "",
   });
 
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [hydratedJobKey, setHydratedJobKey] = useState(null);
+
+  const loading =
+    detailStatus === "idle" ||
+    detailStatus === "loading" ||
+    (selectedJob !== null && String(selectedJob.id) !== String(id));
+
+  const targetJobKey =
+    selectedJob && String(selectedJob.id) === String(id) ? String(selectedJob.id) : null;
+
+  if (targetJobKey && hydratedJobKey !== targetJobKey) {
+    setHydratedJobKey(targetJobKey);
+    setFormData({
+      title: selectedJob.title || "",
+      category: selectedJob.category || "Web Development",
+      description: selectedJob.description || "",
+      skills: Array.isArray(selectedJob.skills)
+        ? selectedJob.skills.join(", ")
+        : selectedJob.skills || "",
+      budget: selectedJob.budget || "",
+      client: selectedJob.client || "Client",
+      status: selectedJob.status || "Active",
+      image: selectedJob.image || "",
+    });
+  }
+
+  const notFoundError =
+    !loading &&
+    !selectedJob &&
+    (detailStatus === "succeeded" || detailStatus === "failed")
+      ? "Job not found in JSON data."
+      : "";
+  const displayError = error || notFoundError;
 
   useEffect(() => {
-    let isMounted = true;
-    jobService.getJobById(id).then((job) => {
-      if (isMounted) {
-        if (job) {
-          setFormData({
-            title: job.title || "",
-            category: job.category || "Web Development",
-            description: job.description || "",
-            skills: Array.isArray(job.skills) ? job.skills.join(", ") : job.skills || "",
-            budget: job.budget || "",
-            client: job.client || "Client",
-            status: job.status || "Active",
-            image: job.image || "",
-          });
-        } else {
-          setError("Job not found in JSON data.");
-        }
-        setLoading(false);
-      }
-    });
-
+    dispatch(fetchJobById(id));
     return () => {
-      isMounted = false;
+      dispatch(clearSelectedJob());
     };
-  }, [id]);
+  }, [dispatch, id]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -69,16 +91,21 @@ function EditJob() {
 
     try {
       setSaving(true);
-      await jobService.updateJob(id, {
-        title: formData.title,
-        category: formData.category,
-        description: formData.description,
-        skills: formData.skills.split(",").map((s) => s.trim()).filter(Boolean),
-        budget: formData.budget,
-        client: formData.client,
-        status: formData.status,
-        image: formData.image || "",
-      });
+      await dispatch(
+        updateJob({
+          id,
+          updatedFields: {
+            title: formData.title,
+            category: formData.category,
+            description: formData.description,
+            skills: formData.skills.split(",").map((s) => s.trim()).filter(Boolean),
+            budget: formData.budget,
+            client: formData.client,
+            status: formData.status,
+            image: formData.image || "",
+          },
+        })
+      ).unwrap();
 
       setSuccess(true);
       setTimeout(() => {
@@ -115,9 +142,9 @@ function EditJob() {
             <div className="loading-state">
               <p>Loading job data from JSON...</p>
             </div>
-          ) : error && !formData.title ? (
+          ) : displayError && !formData.title ? (
             <div className="error-banner">
-              {error}
+              {displayError}
               <div style={{ marginTop: "15px" }}>
                 <Link to="/find-work" className="btn-cancel">
                   Back to Find Work
@@ -126,7 +153,7 @@ function EditJob() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="edit-job-form">
-              {error && <div className="error-banner">{error}</div>}
+              {displayError && <div className="error-banner">{displayError}</div>}
 
               {success && (
                 <div className="success-banner">

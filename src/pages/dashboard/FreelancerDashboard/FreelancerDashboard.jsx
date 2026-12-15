@@ -1,49 +1,48 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../../components/common/Navbar/Navbar";
 import Footer from "../../../components/common/Footer/Footer";
-import { useAuth } from "../../../context/useAuth";
-import { proposalService } from "../../../services/proposalService";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { selectCurrentUser, logoutUser } from "../../../store/slices/authSlice";
+import {
+  fetchProposals,
+  deleteProposal,
+  selectAllProposals,
+  selectProposalsStatus,
+} from "../../../store/slices/proposalsSlice";
 import "./FreelancerDashboard.css";
 
 function FreelancerDashboard() {
-  const { user, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectCurrentUser);
+  const allProposals = useAppSelector(selectAllProposals);
+  const proposalsStatus = useAppSelector(selectProposalsStatus);
   const navigate = useNavigate();
   const location = useLocation();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [proposals, setProposals] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState(() => location.state?.message || "");
   const [failedAvatar, setFailedAvatar] = useState(null);
   const showAvatar = Boolean(user?.avatar && failedAvatar !== user.avatar);
 
   useEffect(() => {
-    let isMounted = true;
     if (!user) return;
+    if (proposalsStatus === "idle") {
+      dispatch(fetchProposals());
+    }
+  }, [user, proposalsStatus, dispatch]);
 
-    proposalService
-      .getProposals()
-      .then((allProps) => {
-        if (!isMounted) return;
-        const myProps = allProps.filter(
-          (p) =>
-            (p.freelancerId && String(p.freelancerId) === String(user.id)) ||
-            (p.freelancerEmail && p.freelancerEmail.toLowerCase() === user.email?.toLowerCase()) ||
-            (p.freelancerName && p.freelancerName.toLowerCase() === user.name?.toLowerCase())
-        );
-        setProposals(myProps);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Error loading freelancer proposals:", err);
-        if (isMounted) setLoading(false);
-      });
+  const loading = proposalsStatus === "idle" || proposalsStatus === "loading";
 
-    return () => {
-      isMounted = false;
-    };
-  }, [user]);
+  const proposals = useMemo(() => {
+    if (!user) return [];
+    return allProposals.filter(
+      (p) =>
+        (p.freelancerId && String(p.freelancerId) === String(user.id)) ||
+        (p.freelancerEmail && p.freelancerEmail.toLowerCase() === user.email?.toLowerCase()) ||
+        (p.freelancerName && p.freelancerName.toLowerCase() === user.name?.toLowerCase())
+    );
+  }, [allProposals, user]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -55,9 +54,13 @@ function FreelancerDashboard() {
   // Withdraw proposal
   const handleWithdrawProposal = async (propId, jobTitle) => {
     if (!window.confirm(`Withdraw your application for "${jobTitle}"?`)) return;
-    await proposalService.deleteProposal(propId);
-    setProposals((prev) => prev.filter((p) => p.id !== propId));
-    showToast(`Application for "${jobTitle}" withdrawn.`);
+    try {
+      await dispatch(deleteProposal(propId)).unwrap();
+      showToast(`Application for "${jobTitle}" withdrawn.`);
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err?.message;
+      showToast(msg || "Failed to withdraw proposal.");
+    }
   };
 
   // Real active contracts (status === 'Hired' or 'Accepted')
@@ -150,7 +153,7 @@ function FreelancerDashboard() {
             <button
               type="button"
               onClick={() => {
-                logout();
+                dispatch(logoutUser());
                 navigate("/login");
               }}
               style={{ color: "#ef4444", marginTop: "12px" }}

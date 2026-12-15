@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../../context/useAuth";
+import { useAppDispatch } from "../../../store/hooks";
+import { signupUser } from "../../../store/slices/authSlice";
 import "./Signup.css";
 
 function Signup() {
   const navigate = useNavigate();
-  const { signup } = useAuth();
+  const dispatch = useAppDispatch();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -51,20 +52,23 @@ function Signup() {
 
     setLoading(true);
     try {
-      await signup({
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        password: formData.password,
-        role: formData.role,
-        title:
-          formData.title.trim() ||
-          (formData.role === "client" ? "Client Account" : "Freelancer"),
-      });
+      await dispatch(
+        signupUser({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          password: formData.password,
+          role: formData.role,
+          title:
+            formData.title.trim() ||
+            (formData.role === "client" ? "Client Account" : "Freelancer"),
+        })
+      ).unwrap();
 
       // Redirect to profile completion onboarding page
       navigate("/complete-profile");
     } catch (err) {
-      setError(err.message || "Failed to create account.");
+      const msg = typeof err === "string" ? err : err?.message;
+      setError(msg || "Failed to create account.");
     } finally {
       setLoading(false);
     }
