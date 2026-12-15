@@ -47,12 +47,20 @@
 
 .project-slide-card {
   flex: 0 0 280px;
+  display: flex;
+  justify-items: center;
+  flex-direction: column;
+  justify-content: space-between;
   scroll-snap-align: start;
   background: white;
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 5px 20px #ddd;
   transition: transform 0.3s, box-shadow 0.3s;
+}
+
+#link123{
+  padding: 10px;
 }
 
 .project-slide-card:hover {

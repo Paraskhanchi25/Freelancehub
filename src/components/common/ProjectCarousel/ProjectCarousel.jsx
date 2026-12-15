@@ -219,9 +219,11 @@ function ProjectCarousel() {
                     </div>
                   )}
 
-                  <Link to={`/job-details/${project.id}`} className="view-project-btn">
-                    View Job Details →
-                  </Link>
+                </div>
+                <div id="link123">
+                    <Link to={`/job-details/${project.id}`} className="view-project-btn">
+                      View Job Details →
+                    </Link>
                 </div>
               </div>
             );
