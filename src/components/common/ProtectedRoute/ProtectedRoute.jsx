@@ -30,7 +30,12 @@ export default function ProtectedRoute({ children, requiredRole }) {
       </div>
     );
   }
-
+  const userHome2Dashboard =
+    user.role === "admin"
+      ? "/admin-dashboard"
+      : user.role === "freelancer"
+      ? "/freelancer-dashboard"
+      : "/client-dashboard";
   // Not logged in -> Redirect to Login
   if (!user) {
     return (
@@ -55,6 +60,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
       : user.role === "freelancer"
       ? "/freelancer-dashboard"
       : "/client-dashboard";
+
 
   // Strict role check: If route requires a specific role and current user does not match
   if (requiredRole && user.role !== requiredRole) {
