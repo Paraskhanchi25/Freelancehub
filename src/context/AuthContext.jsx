@@ -5,7 +5,11 @@ import { AuthContext } from "./AuthContextInstance";
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const [loading] = useState(false);
-
+  
+  const logoutAgain = () => {
+    authService.logout();
+    setUser(null);
+  };
   const login = async (email, password) => {
     const loggedInUser = await authService.login(email, password);
     setUser(loggedInUser);
@@ -29,6 +33,7 @@ export function AuthProvider({ children }) {
     authService.logout();
     setUser(null);
   };
+
 
   return (
     <AuthContext.Provider
